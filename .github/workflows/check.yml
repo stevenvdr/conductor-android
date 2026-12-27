@@ -31,5 +31,17 @@ jobs:
       - name: Test and build
         run: ./gradlew testDebugUnitTest assembleRelease
 
+      # Unit tests run on code that is not shrunk, so they cannot see what R8 removes.
+      - name: Check that the QR scanner survived R8
+        run: |
+          "$ANDROID_HOME/build-tools/37.0.0/dexdump" app/build/outputs/apk/release/app-release.apk > "$RUNNER_TEMP/dex.txt"
+          for class in common/internal/CommonComponentRegistrar vision/common/internal/VisionCommonRegistrar; do
+            if ! grep -A1 -F "(in Lcom/google/mlkit/$class;)" "$RUNNER_TEMP/dex.txt" | grep -q "'<init>'"; then
+              echo "::error::R8 removed the constructor of $class. The QR scanner will crash."
+              exit 1
+            fi
+            echo "$class has its constructor"
+          done
+
       - name: Test the bridge
         run: cd bridge && npm ci && npm test

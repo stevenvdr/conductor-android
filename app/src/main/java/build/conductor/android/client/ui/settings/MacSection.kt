@@ -1,5 +1,7 @@
 package build.conductor.android.client.ui.settings
 
+import android.content.Context
+import android.util.Log
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -46,11 +48,7 @@ private fun PairMac(viewModel: MacViewModel) {
     Button(
         enabled = !state.isPairing,
         onClick = {
-            // Google Play services shows the camera, so the app needs no camera permission.
-            val options = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).enableAutoZoom().build()
-            GmsBarcodeScanning.getClient(context, options).startScan()
-                .addOnSuccessListener { barcode -> viewModel.pair(barcode.rawValue.orEmpty()) }
-                .addOnFailureListener { viewModel.onScanFailed("The scanner did not start. Paste the code instead.") }
+            startScan(context, onScanned = viewModel::pair, onFailed = { viewModel.onScanFailed("The scanner did not start. Paste the code instead.") })
         },
     ) {
         if (state.isPairing) CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp) else Text("Pair a Mac")
@@ -68,6 +66,17 @@ private fun PairMac(viewModel: MacViewModel) {
     } else {
         TextButton(onClick = { isTyping = true }) { Text("Paste the code instead") }
     }
+}
+
+/** Google Play services shows the camera, so the app needs no camera permission. */
+private fun startScan(context: Context, onScanned: (String) -> Unit, onFailed: () -> Unit) {
+    val options = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).enableAutoZoom().build()
+    // The scanner can also fail before it starts, for example on a phone without Play services.
+    val scan = runCatching { GmsBarcodeScanning.getClient(context, options).startScan() }
+        .onFailure { Log.w("MacSection", "The QR scanner did not start", it) }
+        .getOrNull() ?: return onFailed()
+    scan.addOnSuccessListener { barcode -> onScanned(barcode.rawValue.orEmpty()) }
+        .addOnFailureListener { onFailed() }
 }
 
 @Composable
