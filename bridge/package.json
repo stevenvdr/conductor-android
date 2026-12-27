@@ -1,0 +1,12 @@
+{
+  "name": "conductor-android-bridge",
+  "version": "0.1.0",
+  "description": "Pairs the Android app with the local Conductor workspaces on a Mac",
+  "type": "module",
+  "private": true,
+  "license": "Apache-2.0",
+  "bin": { "conductor-bridge": "bin/conductor-bridge.js" },
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node --test" },
+  "dependencies": { "qrcode-terminal": "^0.12.0" }
+}

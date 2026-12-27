@@ -1,6 +1,7 @@
 package build.conductor.android.client
 
 import android.content.Context
+import android.os.Build
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.preferencesDataStoreFile
 import build.conductor.android.client.data.ApiConductorRepository
@@ -19,6 +20,9 @@ import build.conductor.android.client.data.github.GitHubStackPositions
 import build.conductor.android.client.data.github.StackPositions
 import build.conductor.android.client.data.github.createGitHubApi
 import build.conductor.android.client.ui.pullrequest.GitHubAccess
+import build.conductor.android.client.data.mac.HttpMacPairer
+import build.conductor.android.client.data.mac.MacPairer
+import build.conductor.android.client.data.mac.MacPairing
 import build.conductor.android.client.data.settings.AesGcmCipher
 import build.conductor.android.client.data.settings.AppearanceStore
 import build.conductor.android.client.data.settings.ColorSchemeChoice
@@ -61,8 +65,19 @@ class AppContainer(context: Context) {
 
     val apiKeyStore = SecretStore(settingsDataStore, secretCipher, SecretStore.API_KEY)
 
-    val apiKeyState: StateFlow<ApiKeyState> = apiKeyStore.secret
-        .map { key -> if (key.isNullOrBlank()) ApiKeyState.Missing else ApiKeyState.Present(key) }
+    val macPairingStore = SecretStore(settingsDataStore, secretCipher, SecretStore.MAC_PAIRING)
+
+    val macPairer: MacPairer = HttpMacPairer(deviceName = "${Build.MANUFACTURER} ${Build.MODEL}")
+
+    /** The active connection. A paired Mac goes before the cloud, and its device token takes the place of the API key. */
+    val apiKeyState: StateFlow<ApiKeyState> = combine(apiKeyStore.secret, macPairingStore.secret) { key, pairing ->
+        val mac = pairing?.let(MacPairing::fromJson)
+        when {
+            mac != null -> ApiKeyState.Present(mac.token, mac)
+            key.isNullOrBlank() -> ApiKeyState.Missing
+            else -> ApiKeyState.Present(key)
+        }
+    }
         .stateIn(applicationScope, SharingStarted.Eagerly, ApiKeyState.Loading)
 
     val gitHubTokenStore = SecretStore(settingsDataStore, secretCipher, SecretStore.GITHUB_TOKEN)
@@ -104,7 +119,10 @@ class AppContainer(context: Context) {
     val isWatching: Flow<Boolean> = watchedWorkspaceCount.map { it > 0 }
 
     val repository: ConductorRepository = ApiConductorRepository(
-        createConductorApi(apiKey = { (apiKeyState.value as? ApiKeyState.Present)?.apiKey }),
+        createConductorApi(
+            apiKey = { (apiKeyState.value as? ApiKeyState.Present)?.apiKey },
+            mac = { (apiKeyState.value as? ApiKeyState.Present)?.mac },
+        ),
     )
 
     val workspaceArchiver = WorkspaceArchiver(repository, CoroutineScope(applicationScope.coroutineContext + Dispatchers.Main.immediate))
@@ -154,5 +172,6 @@ class AppContainer(context: Context) {
 sealed interface ApiKeyState {
     data object Loading : ApiKeyState
     data object Missing : ApiKeyState
-    data class Present(val apiKey: String) : ApiKeyState
+    /** [mac] is null for Conductor Cloud. */
+    data class Present(val apiKey: String, val mac: MacPairing? = null) : ApiKeyState
 }

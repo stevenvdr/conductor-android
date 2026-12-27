@@ -4,7 +4,7 @@ package build.conductor.android.client.data.github
 data class AppRelease(val buildNumber: Int, val tag: String, val apkUrl: String, val apkSize: Long)
 
 /** The repository whose releases carry the APK. */
-val APP_REPOSITORY = RepositoryName("thomaschristopherking", "conductor-android")
+val APP_REPOSITORY = RepositoryName("stevenvdr", "conductor-android")
 
 /** The release workflow attaches the APK under this name, some minutes after the release is published. */
 const val APK_ASSET_NAME = "conductor-android.apk"

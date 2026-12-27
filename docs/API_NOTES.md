@@ -197,3 +197,7 @@ The app reads GitHub with the user's token:
 ## Fixtures
 
 `scripts/capture_fixtures.py` saves scrubbed live responses to `app/src/test/resources/fixtures/`. It replaces names, e-mail addresses, repository URLs and free text with example values. It aborts if the API key appears in an output file.
+
+## Update of the model lists, 2026-12-27
+
+The `agent`, `model` and `effort` values in `docs/openapi.json` come from the live spec of 2026-12-27. The rest of the file is still the spec of October. Replace it with `curl https://api.conductor.build/v0/openapi.json -o docs/openapi.json` before you rely on other parts.

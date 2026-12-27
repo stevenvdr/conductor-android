@@ -1,6 +1,9 @@
 package build.conductor.android.client.data.api
 
+import build.conductor.android.client.data.mac.MacClients
+import build.conductor.android.client.data.mac.MacPairing
 import kotlinx.serialization.json.Json
+import okhttp3.Call
 import okhttp3.Dispatcher
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -22,17 +25,22 @@ val conductorJson = Json {
 
 val DEFAULT_BASE_URL: HttpUrl = "https://api.conductor.build/".toHttpUrl()
 
-/** Builds the [ConductorApi]. [apiKey] is read for each request, so a new key takes effect at once. */
+/** Builds the [ConductorApi]. [apiKey] and [mac] are read for each request, so a change takes effect at once. With a paired [mac], the requests go there and not to the cloud. */
 fun createConductorApi(
     apiKey: () -> String?,
     baseUrl: HttpUrl = DEFAULT_BASE_URL,
     retryDelay: (Long) -> Unit = Thread::sleep,
-): ConductorApi = Retrofit.Builder()
-    .baseUrl(baseUrl)
-    .client(createHttpClient(apiKey, retryDelay))
-    .addConverterFactory(conductorJson.asConverterFactory("application/json".toMediaType()))
-    .build()
-    .create(ConductorApi::class.java)
+    mac: () -> MacPairing? = { null },
+): ConductorApi {
+    val cloudClient = createHttpClient(apiKey, retryDelay)
+    val macClients = MacClients(cloudClient)
+    return Retrofit.Builder()
+        .baseUrl(baseUrl)
+        .callFactory(Call.Factory { request -> (mac()?.let(macClients::clientFor) ?: cloudClient).newCall(request) })
+        .addConverterFactory(conductorJson.asConverterFactory("application/json".toMediaType()))
+        .build()
+        .create(ConductorApi::class.java)
+}
 
 private fun createHttpClient(apiKey: () -> String?, retryDelay: (Long) -> Unit): OkHttpClient =
     OkHttpClient.Builder()

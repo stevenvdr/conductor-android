@@ -1,5 +1,6 @@
 package build.conductor.android.client.data.api
 
+import build.conductor.android.client.data.mac.MacUnreachableException
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import retrofit2.HttpException
@@ -12,7 +13,8 @@ sealed class ApiException(message: String, cause: Throwable? = null) : Exception
     class Unauthorized(message: String) : ApiException(message)
 
     /** The device has no connection, or the connection dropped. */
-    class Offline(cause: IOException) : ApiException("You are offline. Check the connection and try again.", cause)
+    class Offline(cause: IOException) :
+        ApiException((cause as? MacUnreachableException)?.message ?: "You are offline. Check the connection and try again.", cause)
 
     /** The server rejected the call because of too many requests. */
     class RateLimited(message: String) : ApiException(message)

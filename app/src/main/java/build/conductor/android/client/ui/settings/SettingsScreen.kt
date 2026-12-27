@@ -62,6 +62,7 @@ private const val GITHUB_TOKENS_URL = "https://github.com/settings/personal-acce
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel,
+    macViewModel: MacViewModel,
     gitHubViewModel: GitHubSettingsViewModel,
     appearanceViewModel: AppearanceViewModel,
     voiceSettingsViewModel: VoiceSettingsViewModel,
@@ -86,8 +87,12 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             if (notice != null) NoticeCard(notice)
-            SavedKeySection(state.savedKeyMask, state.signedInAs, viewModel::clearKey)
-            KeyEntrySection(state, viewModel::onKeyInputChange, viewModel::testAndSave)
+            MacSection(macViewModel, state.pairedMac, onPaired = onKeySaved)
+            if (state.pairedMac == null) {
+                HorizontalDivider()
+                SavedKeySection(state.savedKeyMask, state.signedInAs, viewModel::clearKey)
+                KeyEntrySection(state, viewModel::onKeyInputChange, viewModel::testAndSave)
+            }
             HorizontalDivider()
             GitHubSection(gitHubViewModel)
             HorizontalDivider()
@@ -115,9 +120,9 @@ private fun NoticeCard(notice: String) {
 @Composable
 private fun SavedKeySection(savedKeyMask: String?, signedInAs: String?, onClear: () -> Unit) {
     var isConfirmingClear by remember { mutableStateOf(false) }
-    Text("API key", style = MaterialTheme.typography.titleMedium)
+    Text("Conductor Cloud", style = MaterialTheme.typography.titleMedium)
     Text(
-        text = savedKeyMask?.let { "Saved key: $it" } ?: "No key saved. The app needs a Conductor API key.",
+        text = savedKeyMask?.let { "Saved key: $it" } ?: "For cloud workspaces, save a Conductor API key.",
         style = MaterialTheme.typography.bodyMedium,
     )
     if (signedInAs != null) Text("Signed in as $signedInAs", style = MaterialTheme.typography.bodyMedium)

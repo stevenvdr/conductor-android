@@ -32,6 +32,7 @@ class SecretStore(
     companion object {
         const val API_KEY = "encrypted_api_key"
         const val GITHUB_TOKEN = "encrypted_github_token"
+        const val MAC_PAIRING = "encrypted_mac_pairing"
     }
 }
 

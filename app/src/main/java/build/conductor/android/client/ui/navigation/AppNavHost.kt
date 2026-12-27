@@ -28,6 +28,7 @@ import build.conductor.android.client.ui.session.SessionViewModel
 import build.conductor.android.client.ui.settings.AppUpdateViewModel
 import build.conductor.android.client.ui.settings.AppearanceViewModel
 import build.conductor.android.client.ui.settings.GitHubSettingsViewModel
+import build.conductor.android.client.ui.settings.MacViewModel
 import build.conductor.android.client.ui.settings.SettingsScreen
 import build.conductor.android.client.ui.settings.SettingsViewModel
 import build.conductor.android.client.ui.settings.VoiceSettingsViewModel
@@ -46,8 +47,8 @@ import build.conductor.android.client.voice.VoiceTarget
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 
-private const val FIRST_RUN_NOTICE = "Welcome. Paste a Conductor API key to connect the app to your cloud workspaces."
-private const val REJECTED_KEY_NOTICE = "Conductor rejected the saved API key. Paste a new key to continue."
+private const val FIRST_RUN_NOTICE = "Welcome. Pair your Mac for your local workspaces, or paste a Conductor API key for your cloud workspaces."
+private const val REJECTED_KEY_NOTICE = "The app is no longer signed in. Pair your Mac again, or paste a new Conductor API key."
 
 @Composable
 fun AppNavHost(container: AppContainer, hasApiKey: Boolean, requestedSession: MutableStateFlow<WorkspaceRoute?>) {
@@ -68,6 +69,7 @@ fun AppNavHost(container: AppContainer, hasApiKey: Boolean, requestedSession: Mu
             val hasPrevious = navController.previousBackStackEntry != null
             SettingsScreen(
                 viewModel = viewModel { SettingsViewModel(container.repository, container.apiKeyStore, container.apiKeyState) },
+                macViewModel = viewModel { MacViewModel(container.macPairer, container.macPairingStore, container.apiKeyState) },
                 gitHubViewModel = viewModel { GitHubSettingsViewModel(container.gitHubRepository, container.gitHubTokenStore, container.gitHubToken) },
                 appearanceViewModel = viewModel { AppearanceViewModel(container.appearanceStore) },
                 voiceSettingsViewModel = viewModel { VoiceSettingsViewModel(container.voiceSettingsStore) },

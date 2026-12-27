@@ -29,14 +29,15 @@ class ModelCatalogTest {
     fun `the catalogue efforts are the efforts that the OpenAPI spec accepts`() {
         val specEfforts = enumValues(createSessionSchema.getValue("effort")).toSet()
 
-        assertEquals(specEfforts, ModelCatalog.agents.flatMap { it.efforts }.toSet())
+        // Only Muse has "minimal", and the catalogue leaves Muse out.
+        assertEquals(specEfforts - "minimal", ModelCatalog.agents.flatMap { it.efforts }.toSet())
     }
 
     @Test
     fun `every catalogue agent is an agent in the OpenAPI spec`() {
         val specAgents = enumValues(createSessionSchema.getValue("agent")).toSet()
 
-        assertEquals(specAgents - "acp", ModelCatalog.agents.map { it.id }.toSet())
+        assertEquals(specAgents - "muse", ModelCatalog.agents.map { it.id }.toSet())
     }
 
     @Test
@@ -44,7 +45,7 @@ class ModelCatalogTest {
         val favorites = listOf(FavoriteModel("acp", "custom"), FavoriteModel("codex", "gpt-6.1-sol", "high"))
 
         assertEquals(ModelSelection("codex", "gpt-6.1-sol", "high"), ModelCatalog.defaultSelection(favorites))
-        assertEquals(ModelSelection("claude", "opus-5-1m", null), ModelCatalog.defaultSelection(emptyList()))
+        assertEquals(ModelSelection("claude", "opus-5-5-1m", null), ModelCatalog.defaultSelection(emptyList()))
     }
 
     private fun enumValues(schema: JsonElement): List<String> =

@@ -1,5 +1,14 @@
 # Conductor for Android
 
+> **This fork also works with the local workspaces on your Mac.** Pair the phone with a QR code from [`bridge/`](bridge/README.md). It is a fork of [thomaschristopherking/conductor-android](https://github.com/thomaschristopherking/conductor-android), and it has no connection with Conductor or Meta.
+>
+> 1. On the Mac, run `scripts/setup_fork.sh`. It makes your fork, and GitHub builds a signed APK.
+> 2. Install the APK from the Releases page of your fork.
+> 3. On the Mac: `npm install -g --install-links ./bridge && conductor-bridge install && conductor-bridge pair`
+> 4. In the app: **Settings > Pair a Mac**, and scan the QR code.
+>
+> Other changes: checks and merge buttons for pull requests, and the models that the API accepted on 2026-12-27.
+
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
 A native Android client for [Conductor Cloud](https://conductor.build). Use it to watch and steer your cloud coding agents from a phone.

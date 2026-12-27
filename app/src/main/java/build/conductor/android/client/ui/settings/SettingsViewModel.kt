@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import build.conductor.android.client.ApiKeyState
 import build.conductor.android.client.data.ConductorRepository
 import build.conductor.android.client.data.api.ApiException
+import build.conductor.android.client.data.mac.MacPairing
 import build.conductor.android.client.data.settings.SecretStore
 import build.conductor.android.client.data.settings.maskApiKey
 import kotlinx.coroutines.channels.Channel
@@ -21,6 +22,7 @@ import kotlinx.coroutines.launch
 data class SettingsUiState(
     val keyInput: String = "",
     val savedKeyMask: String? = null,
+    val pairedMac: MacPairing? = null,
     val isTesting: Boolean = false,
     val signedInAs: String? = null,
     val error: String? = null,
@@ -40,7 +42,8 @@ class SettingsViewModel(
     val eventFlow: Flow<SettingsEvent> = events.receiveAsFlow()
 
     val uiState: StateFlow<SettingsUiState> = combine(form, apiKeyState) { state, keyState ->
-        state.copy(savedKeyMask = (keyState as? ApiKeyState.Present)?.apiKey?.let(::maskApiKey))
+        val connection = keyState as? ApiKeyState.Present
+        state.copy(savedKeyMask = connection?.takeIf { it.mac == null }?.apiKey?.let(::maskApiKey), pairedMac = connection?.mac)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), SettingsUiState())
 
     fun onKeyInputChange(value: String) {
