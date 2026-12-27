@@ -55,7 +55,8 @@ class MacClientTest {
     fun `a different certificate gets no request`() {
         val exception = assertThrows(PairingException::class.java) { runBlocking { HttpMacPairer("Pixel").pair(code("A".repeat(43))) } }
 
-        assertTrue(exception.cause is SSLException)
+        // With assertions on, coroutines wrap the exception in a copy of itself, so the TLS failure can be one level deeper.
+        assertTrue(generateSequence<Throwable>(exception) { it.cause }.any { it is SSLException })
         assertEquals(0, server.requestCount)
     }
 
