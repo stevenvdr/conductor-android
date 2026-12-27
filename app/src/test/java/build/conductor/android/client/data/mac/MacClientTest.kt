@@ -4,15 +4,15 @@ import build.conductor.android.client.data.api.createConductorApi
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
+import okhttp3.OkHttpClient
 import okhttp3.tls.HandshakeCertificates
 import okhttp3.tls.HeldCertificate
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import javax.net.ssl.SSLException
+import java.net.InetAddress
 
 class MacClientTest {
     private val certificate = HeldCertificate.Builder().commonName("conductor-android-bridge").build()
@@ -55,9 +55,18 @@ class MacClientTest {
     fun `a different certificate gets no request`() {
         val exception = assertThrows(PairingException::class.java) { runBlocking { HttpMacPairer("Pixel").pair(code("A".repeat(43))) } }
 
-        // With assertions on, coroutines wrap the exception in a copy of itself, so the TLS failure can be one level deeper.
-        assertTrue(generateSequence<Throwable>(exception) { it.cause }.any { it is SSLException })
+        assertEquals("Another device answered instead of Mac. Scan a new QR code.", exception.message)
         assertEquals(0, server.requestCount)
+    }
+
+    /** GitHub's machines resolve localhost to an IPv6 and an IPv4 address, and the server listens on one of them. */
+    @Test
+    fun `a different certificate is recognised behind an address that refuses the connection`() {
+        val twoAddresses = OkHttpClient.Builder().dns { listOf(InetAddress.getByName("127.0.0.2"), InetAddress.getByName(server.hostName)) }.build()
+
+        val exception = assertThrows(PairingException::class.java) { runBlocking { HttpMacPairer("Pixel", twoAddresses).pair(code("A".repeat(43))) } }
+
+        assertEquals("Another device answered instead of Mac. Scan a new QR code.", exception.message)
     }
 
     @Test

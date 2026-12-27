@@ -35,9 +35,10 @@ class HttpMacPairer(
                 val answer = json.decodeFromString(PairResponse.serializer(), text)
                 MacPairing(answer.name, code.hosts, code.port, code.fingerprint, answer.token)
             }
-        } catch (exception: SSLException) {
-            throw PairingException("Another device answered instead of ${code.macName}. Scan a new QR code.", exception)
         } catch (exception: IOException) {
+            // A name can have several addresses. OkHttp throws the failure of the first one, and adds the others as suppressed.
+            val isOtherDevice = exception is SSLException || exception.suppressed.any { it is SSLException }
+            if (isOtherDevice) throw PairingException("Another device answered instead of ${code.macName}. Scan a new QR code.", exception)
             throw PairingException("The app cannot reach ${code.macName}. Use the same Wi-Fi, or turn on Tailscale on both devices.", exception)
         } catch (exception: IllegalArgumentException) {
             throw PairingException("${code.macName} sent an answer that the app cannot read.", exception)
