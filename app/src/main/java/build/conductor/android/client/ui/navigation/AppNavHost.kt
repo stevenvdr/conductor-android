@@ -151,7 +151,7 @@ fun AppNavHost(container: AppContainer, hasApiKey: Boolean, requestedSession: Mu
                         VoiceButton(container.voiceController, row.session.id) { navController.navigate(VoiceRoute(route.workspaceId, row.session.id, row.title)) }
                     },
                     pullRequestViewModel = { workspace ->
-                        viewModel(key = "pull-request/${workspace.id}") { PullRequestViewModel(container.gitHubRepository, container.isGitHubConnected, workspace) }
+                        viewModel(key = "pull-request/${workspace.id}") { PullRequestViewModel(container.gitHubAccess, workspace) }
                     },
                     onConnectGitHub = { navController.navigate(SettingsRoute()) },
                     onSubscribeRequested = rememberNotificationPermissionRequest(),
